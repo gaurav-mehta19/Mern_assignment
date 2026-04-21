@@ -15,6 +15,16 @@ A production-quality REST API with JWT authentication, role-based access control
 
 ---
 
+## Deployed URLs
+
+| Service  | URL |
+|----------|-----|
+| Frontend | https://mern-assignment-chi.vercel.app |
+| Backend  | https://mern-assignment-cnan.onrender.com |
+| API Docs | https://mern-assignment-cnan.onrender.com/api-docs |
+
+---
+
 ## Seeded Login Credentials
 
 | Role     | Email             | Password     |
