@@ -17,11 +17,15 @@ A production-quality REST API with JWT authentication, role-based access control
 
 ## Seeded Login Credentials
 
-| Role    | Email              | Password     |
-|---------|--------------------|--------------|
-| Admin   | admin@test.com     | Admin@123    |
-| Manager | manager@test.com   | Manager@123  |
-| User    | user@test.com      | User@1234    |
+| Role     | Email             | Password     |
+|----------|-------------------|--------------|
+| Admin    | alice@test.com    | Admin@123    |
+| Admin    | bob@test.com      | Admin@123    |
+| Manager  | carol@test.com    | Manager@123  |
+| Manager  | david@test.com    | Manager@123  |
+| User     | frank@test.com    | User@1234    |
+| User     | grace@test.com    | User@1234    |
+| Inactive | mia@test.com      | User@1234    |
 
 Or register a new account at `/register` (role defaults to `user`).
 
@@ -55,7 +59,7 @@ cp server/.env.example server/.env
 
 Fill in:
 ```
-PORT=5000
+PORT=3001
 MONGO_URI=mongodb+srv://<user>:<pass>@<cluster>.mongodb.net/<db>
 JWT_ACCESS_SECRET=<random-secret-min-32-chars>
 JWT_REFRESH_SECRET=<different-random-secret>
@@ -72,7 +76,7 @@ cp client/.env.example client/.env
 
 Fill in:
 ```
-VITE_API_URL=http://localhost:5000/api/v1
+VITE_API_URL=http://localhost:3001/api/v1
 ```
 
 ### 3. Seed the database
@@ -92,7 +96,7 @@ cd client && npm run dev
 ```
 
 - Frontend: [http://localhost:5173](http://localhost:5173)
-- API Docs (Swagger): [http://localhost:5000/api-docs](http://localhost:5000/api-docs)
+- API Docs (Swagger): [http://localhost:3001/api-docs](http://localhost:3001/api-docs)
 
 ---
 
@@ -137,12 +141,12 @@ All responses follow:
 | Method | Endpoint       | Access | Description                                  |
 |--------|----------------|--------|----------------------------------------------|
 | GET    | `/tasks`       | Auth   | Get tasks (own for users, all for admin/mgr) |
-| POST   | `/tasks`       | Auth   | Create a task (owned by requesting user)     |
+| POST   | `/tasks`       | Auth   | Create task; admin/manager can assign via `assignedUserId` |
 | GET    | `/tasks/:id`   | Auth   | Get task by ID (owner or admin/manager)      |
 | PUT    | `/tasks/:id`   | Auth   | Update task (owner or admin/manager)         |
 | DELETE | `/tasks/:id`   | Auth   | Delete task (owner or admin/manager)         |
 
-**Task fields:** `title` (required), `description`, `status` (pending/in-progress/completed), `priority` (low/medium/high), `dueDate`
+**Task fields:** `title` (required), `description`, `status` (pending/in-progress/completed), `priority` (low/medium/high), `dueDate`, `assignedUserId` (admin/manager only — MongoDB ObjectId of the target user)
 
 ---
 
@@ -161,12 +165,14 @@ All responses follow:
 
 ### Tasks
 
-| Action          | Admin | Manager | User             |
-|-----------------|-------|---------|------------------|
-| View all tasks  | ✅    | ✅      | Own tasks only   |
-| Create task     | ✅    | ✅      | ✅               |
-| Edit task       | ✅    | ✅      | Own tasks only   |
-| Delete task     | ✅    | ✅      | Own tasks only   |
+| Action              | Admin | Manager | User           |
+|---------------------|-------|---------|----------------|
+| View all tasks      | ✅    | ✅      | Own tasks only |
+| Create task         | ✅    | ✅      | ✅             |
+| Assign task to user | ✅    | ✅      | ❌             |
+| Edit task           | ✅    | ✅      | Own tasks only |
+| Reassign task       | ✅    | ✅      | ❌             |
+| Delete task         | ✅    | ✅      | Own tasks only |
 
 ---
 
