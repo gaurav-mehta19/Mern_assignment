@@ -35,8 +35,10 @@ const CreateTask = () => {
       navigate(`/tasks/${data.data._id}`);
     } catch (err) {
       const msg = err.response?.data?.message;
-      const errors = err.response?.data?.errors;
-      setError(errors?.map((e) => e.msg).join(', ') || msg || 'Failed to create task');
+      const errors = err.response?.data?.error;
+      setError(
+        Array.isArray(errors) ? errors.map((e) => e.message).join(', ') : msg || 'Failed to create task'
+      );
     } finally {
       setLoading(false);
     }

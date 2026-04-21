@@ -4,6 +4,12 @@ import useAuth from '../hooks/useAuth';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 
+const DEMO_ACCOUNTS = [
+  { role: 'Admin',   badgeClass: 'badge-admin',     email: 'alice@test.com',  password: 'Admin@123'   },
+  { role: 'Manager', badgeClass: 'badge-manager',   email: 'carol@test.com',  password: 'Manager@123' },
+  { role: 'User',    badgeClass: 'badge-user-role', email: 'frank@test.com',  password: 'User@1234'   },
+];
+
 const Login = () => {
   const { user, login } = useAuth();
   const navigate = useNavigate();
@@ -15,6 +21,11 @@ const Login = () => {
 
   const handleChange = (e) => {
     setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setError('');
+  };
+
+  const fillCredential = (email, password) => {
+    setForm({ email, password });
     setError('');
   };
 
@@ -66,12 +77,7 @@ const Login = () => {
             required
           />
 
-          <Button
-            type="submit"
-            variant="primary"
-            loading={loading}
-            className="btn-full"
-          >
+          <Button type="submit" variant="primary" loading={loading} className="btn-full">
             Sign in
           </Button>
         </form>
@@ -83,20 +89,34 @@ const Login = () => {
               Create an account
             </Link>
           </p>
-          <p className="auth-hint-title">Demo credentials</p>
+
+          <p className="auth-hint-title">Click to auto-fill demo credentials</p>
           <div className="auth-credentials">
-            <div className="credential-item">
-              <span className="badge badge-admin">Admin</span>
-              <code>admin@test.com / Admin@123</code>
-            </div>
-            <div className="credential-item">
-              <span className="badge badge-manager">Manager</span>
-              <code>manager@test.com / Manager@123</code>
-            </div>
-            <div className="credential-item">
-              <span className="badge badge-user-role">User</span>
-              <code>user@test.com / User@1234</code>
-            </div>
+            {DEMO_ACCOUNTS.map(({ role, badgeClass, email, password }) => (
+              <button
+                key={role}
+                type="button"
+                className="credential-item"
+                onClick={() => fillCredential(email, password)}
+                style={{
+                  width: '100%',
+                  background: form.email === email ? 'var(--color-accent-light)' : 'transparent',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '0.5rem 0.75rem',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.75rem',
+                }}
+              >
+                <span className={`badge ${badgeClass}`}>{role}</span>
+                <code style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-secondary)' }}>
+                  {email}
+                </code>
+              </button>
+            ))}
           </div>
         </div>
       </div>

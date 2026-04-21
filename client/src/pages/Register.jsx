@@ -41,8 +41,10 @@ const Register = () => {
       setTimeout(() => navigate('/login'), 1500);
     } catch (err) {
       const msg = err.response?.data?.message;
-      const errors = err.response?.data?.errors;
-      setError(errors?.map((e) => e.msg).join(', ') || msg || 'Registration failed.');
+      const errors = err.response?.data?.error;
+      setError(
+        Array.isArray(errors) ? errors.map((e) => e.message).join(', ') : msg || 'Registration failed.'
+      );
     } finally {
       setLoading(false);
     }
