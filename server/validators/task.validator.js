@@ -1,6 +1,9 @@
 const { body } = require('express-validator');
 
 const createTaskValidator = [
+  body('assignedUserId')
+    .optional()
+    .isMongoId().withMessage('Invalid user ID'),
   body('title')
     .trim()
     .notEmpty().withMessage('Title is required')

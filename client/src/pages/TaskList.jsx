@@ -226,13 +226,16 @@ const TaskList = () => {
               Cancel
             </Button>
             <Button variant="danger" loading={deleting} onClick={handleDelete}>
-              Delete
+              Delete Task
             </Button>
           </>
         }
       >
-        <p>
-          Are you sure you want to delete <strong>{deleteModal.taskTitle}</strong>? This action cannot be undone.
+        <p className="modal-text">
+          Are you sure you want to delete{' '}
+          <strong style={{ color: 'var(--color-text-primary)' }}>{deleteModal.taskTitle}</strong>?
+          <br />
+          <span style={{ color: 'var(--color-danger)' }}>This action cannot be undone.</span>
         </p>
       </Modal>
     </div>

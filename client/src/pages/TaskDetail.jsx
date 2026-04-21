@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getTaskByIdApi, updateTaskApi, deleteTaskApi } from '../api/tasks.api';
+import { getUsersApi } from '../api/users.api';
 import useAuth from '../hooks/useAuth';
+import { isAdminOrManager } from '../utils/roleHelpers';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import Modal from '../components/common/Modal';
@@ -17,6 +19,7 @@ const TaskDetail = () => {
   const [task, setTask] = useState(null);
   const [editMode, setEditMode] = useState(false);
   const [form, setForm] = useState({});
+  const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -35,6 +38,7 @@ const TaskDetail = () => {
           status: data.data.status,
           priority: data.data.priority,
           dueDate: data.data.dueDate ? data.data.dueDate.slice(0, 10) : '',
+          assignedUserId: data.data.userId?._id || '',
         });
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to load task');
@@ -44,6 +48,14 @@ const TaskDetail = () => {
     };
     fetchTask();
   }, [id]);
+
+  useEffect(() => {
+    if (isAdminOrManager(user)) {
+      getUsersApi({ limit: 100 })
+        .then(({ data }) => setUsers(data.data.users))
+        .catch(() => {});
+    }
+  }, [user]);
 
   const canEdit =
     user?.role === 'admin' ||
@@ -62,6 +74,11 @@ const TaskDetail = () => {
     try {
       const payload = { ...form };
       if (!payload.dueDate) delete payload.dueDate;
+      // assignedUserId is only for create; use userId field for reassign via update
+      if (payload.assignedUserId) {
+        payload.userId = payload.assignedUserId;
+      }
+      delete payload.assignedUserId;
       const { data } = await updateTaskApi(id, payload);
       setTask(data.data);
       setEditMode(false);
@@ -101,23 +118,15 @@ const TaskDetail = () => {
       <div className="page-header">
         <div>
           <h1 className="page-title">{editMode ? 'Edit Task' : 'Task Details'}</h1>
-          <p className="page-subtitle">
-            Created {new Date(task?.createdAt).toLocaleDateString()}
-          </p>
+          <p className="page-subtitle">Created {new Date(task?.createdAt).toLocaleDateString()}</p>
         </div>
         <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <Button variant="secondary" onClick={() => navigate('/tasks')}>
-            Back
-          </Button>
+          <Button variant="secondary" onClick={() => navigate('/tasks')}>Back</Button>
           {canEdit && !editMode && (
-            <Button variant="primary" onClick={() => setEditMode(true)}>
-              Edit
-            </Button>
+            <Button variant="primary" onClick={() => setEditMode(true)}>Edit</Button>
           )}
           {canEdit && (
-            <Button variant="danger" onClick={() => setDeleteModal(true)}>
-              Delete
-            </Button>
+            <Button variant="danger" onClick={() => setDeleteModal(true)}>Delete</Button>
           )}
         </div>
       </div>
@@ -142,14 +151,15 @@ const TaskDetail = () => {
                   style={{
                     width: '100%',
                     padding: '0.625rem 0.75rem',
-                    border: '1px solid var(--border)',
+                    border: '1px solid var(--color-border)',
                     borderRadius: 'var(--radius-md)',
                     fontSize: 'var(--text-sm)',
                     fontFamily: 'inherit',
                     resize: 'vertical',
                     outline: 'none',
-                    color: 'var(--text-primary)',
-                    background: 'var(--bg-primary)',
+                    color: 'var(--color-text-primary)',
+                    background: 'var(--color-bg)',
+                    boxSizing: 'border-box',
                   }}
                 />
               </div>
@@ -175,67 +185,76 @@ const TaskDetail = () => {
 
               <Input label="Due Date" name="dueDate" type="date" value={form.dueDate} onChange={handleChange} />
 
+              {isAdminOrManager(user) && users.length > 0 && (
+                <div className="form-group">
+                  <label className="form-label">Assigned to</label>
+                  <select className="form-input" name="assignedUserId" value={form.assignedUserId} onChange={handleChange}>
+                    <option value="">— Unassigned —</option>
+                    {users.map((u) => (
+                      <option key={u._id} value={u._id}>
+                        {u.name} ({u.role})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+
               <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
-                <Button variant="secondary" onClick={() => { setEditMode(false); setError(''); }}>
-                  Cancel
-                </Button>
-                <Button variant="primary" loading={saving} onClick={handleSave}>
-                  Save Changes
-                </Button>
+                <Button variant="secondary" onClick={() => { setEditMode(false); setError(''); }}>Cancel</Button>
+                <Button variant="primary" loading={saving} onClick={handleSave}>Save Changes</Button>
               </div>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
               <div>
-                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Title</div>
-                <div style={{ fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--text-primary)' }}>{task?.title}</div>
+                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Title</div>
+                <div style={{ fontSize: 'var(--text-lg)', fontWeight: 600, color: 'var(--color-text-primary)' }}>{task?.title}</div>
               </div>
 
               {task?.description && (
                 <div>
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Description</div>
-                  <div style={{ color: 'var(--text-secondary)', lineHeight: 1.6 }}>{task.description}</div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Description</div>
+                  <div style={{ color: 'var(--color-text-secondary)', lineHeight: 1.6 }}>{task.description}</div>
                 </div>
               )}
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Status</div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Status</div>
                   <span className={statusClass(task?.status)}>{task?.status}</span>
                 </div>
                 <div>
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Priority</div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Priority</div>
                   <span className={priorityClass(task?.priority)}>{task?.priority}</span>
                 </div>
               </div>
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Due Date</div>
-                  <div style={{ color: 'var(--text-secondary)' }}>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Due Date</div>
+                  <div style={{ color: 'var(--color-text-secondary)' }}>
                     {task?.dueDate ? new Date(task.dueDate).toLocaleDateString() : '—'}
                   </div>
                 </div>
-                {user?.role !== 'user' && task?.userId && (
-                  <div>
-                    <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Owner</div>
-                    <div style={{ color: 'var(--text-secondary)' }}>{task.userId.name || task.userId.email}</div>
-                  </div>
-                )}
-              </div>
-
-              <div style={{ borderTop: '1px solid var(--border)', paddingTop: '1rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Created</div>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-sm)' }}>
-                    {new Date(task?.createdAt).toLocaleString()}
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Assigned to</div>
+                  <div style={{ color: 'var(--color-text-secondary)' }}>
+                    {task?.userId?.name || '—'}
+                    {task?.userId?.email && (
+                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)' }}>{task.userId.email}</div>
+                    )}
                   </div>
                 </div>
+              </div>
+
+              <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '1rem', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
                 <div>
-                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Updated</div>
-                  <div style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-sm)' }}>
-                    {new Date(task?.updatedAt).toLocaleString()}
-                  </div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Created</div>
+                  <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>{new Date(task?.createdAt).toLocaleString()}</div>
+                </div>
+                <div>
+                  <div style={{ fontSize: 'var(--text-xs)', color: 'var(--color-text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>Last Updated</div>
+                  <div style={{ color: 'var(--color-text-secondary)', fontSize: 'var(--text-sm)' }}>{new Date(task?.updatedAt).toLocaleString()}</div>
                 </div>
               </div>
             </div>
@@ -250,11 +269,16 @@ const TaskDetail = () => {
         footer={
           <>
             <Button variant="secondary" onClick={() => setDeleteModal(false)}>Cancel</Button>
-            <Button variant="danger" loading={deleting} onClick={handleDelete}>Delete</Button>
+            <Button variant="danger" loading={deleting} onClick={handleDelete}>Delete Task</Button>
           </>
         }
       >
-        <p>Are you sure you want to delete <strong>{task?.title}</strong>? This cannot be undone.</p>
+        <p className="modal-text">
+          Are you sure you want to delete{' '}
+          <strong style={{ color: 'var(--color-text-primary)' }}>{task?.title}</strong>?
+          <br />
+          <span style={{ color: 'var(--color-danger)' }}>This action cannot be undone.</span>
+        </p>
       </Modal>
     </div>
   );

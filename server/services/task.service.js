@@ -23,9 +23,12 @@ const getTaskById = async (id, requestingUser) => {
 };
 
 const createTask = async (data, requestingUser) => {
+  const canAssign = requestingUser.role === ROLES.ADMIN || requestingUser.role === ROLES.MANAGER;
+  const ownerId = canAssign && data.assignedUserId ? data.assignedUserId : requestingUser.id;
+  const { assignedUserId, ...taskData } = data;
   return taskRepo.createTask({
-    ...data,
-    userId: requestingUser.id,
+    ...taskData,
+    userId: ownerId,
     createdBy: requestingUser.id,
   });
 };
@@ -38,6 +41,11 @@ const updateTask = async (id, data, requestingUser) => {
     task.userId._id.toString() !== requestingUser.id
   ) {
     throw new AppError('Access denied', 403);
+  }
+  // Only admin/manager can reassign a task to a different user
+  const canReassign = requestingUser.role === ROLES.ADMIN || requestingUser.role === ROLES.MANAGER;
+  if (data.userId && !canReassign) {
+    delete data.userId;
   }
   return taskRepo.updateById(id, { ...data, updatedBy: requestingUser.id });
 };
