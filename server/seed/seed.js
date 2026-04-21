@@ -27,12 +27,7 @@ const USERS = [
   { name: 'Liam O\'Brien',   email: 'liam@test.com',    password: 'User@1234',   role: 'user',    isActive: true  },
 
   // Inactive user (tests deactivation flow)
-  { name: 'Mia Deactivated', email: 'mia@test.com',     password: 'User@1234',   role: 'user',    isActive: false },
-
-  // Legacy accounts (keep original test credentials working)
-  { name: 'Admin User',      email: 'admin@test.com',   password: 'Admin@123',   role: 'admin',   isActive: true  },
-  { name: 'Manager User',    email: 'manager@test.com', password: 'Manager@123', role: 'manager', isActive: true  },
-  { name: 'Regular User',    email: 'user@test.com',    password: 'User@1234',   role: 'user',    isActive: true  },
+  { name: 'Mia Deactivated', email: 'mia@test.com', password: 'User@1234', role: 'user', isActive: false },
 ];
 
 // ─── Task templates ────────────────────────────────────────────────────────────
@@ -190,11 +185,11 @@ const seed = async () => {
     console.log('  │ Role      │ Email                │ Password     │');
     console.log('  ├───────────┼──────────────────────┼──────────────┤');
     console.log('  │ Admin     │ alice@test.com        │ Admin@123    │');
-    console.log('  │ Admin     │ admin@test.com        │ Admin@123    │');
+    console.log('  │ Admin     │ bob@test.com          │ Admin@123    │');
     console.log('  │ Manager   │ carol@test.com        │ Manager@123  │');
-    console.log('  │ Manager   │ manager@test.com      │ Manager@123  │');
+    console.log('  │ Manager   │ david@test.com        │ Manager@123  │');
     console.log('  │ User      │ frank@test.com        │ User@1234    │');
-    console.log('  │ User      │ user@test.com         │ User@1234    │');
+    console.log('  │ User      │ grace@test.com        │ User@1234    │');
     console.log('  │ Inactive  │ mia@test.com          │ User@1234    │');
     console.log('  └───────────┴──────────────────────┴──────────────┘');
   } catch (err) {
