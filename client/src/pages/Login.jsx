@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Navigate } from 'react-router-dom';
+import { useNavigate, Navigate, Link } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
@@ -77,6 +77,12 @@ const Login = () => {
         </form>
 
         <div className="auth-footer">
+          <p style={{ textAlign: 'center', color: 'var(--text-secondary)', fontSize: 'var(--text-sm)', marginBottom: '1rem' }}>
+            New here?{' '}
+            <Link to="/register" style={{ color: 'var(--primary)', textDecoration: 'none', fontWeight: 500 }}>
+              Create an account
+            </Link>
+          </p>
           <p className="auth-hint-title">Demo credentials</p>
           <div className="auth-credentials">
             <div className="credential-item">

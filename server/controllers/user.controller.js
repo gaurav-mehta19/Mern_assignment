@@ -5,6 +5,11 @@ const { NODE_ENV } = require('../config/env');
 
 // Auth controllers
 
+const register = asyncHandler(async (req, res) => {
+  const user = await userService.register(req.body);
+  res.status(201).json(successResponse('Registration successful', user));
+});
+
 const login = asyncHandler(async (req, res) => {
   const { email, password } = req.body;
   const { accessToken, refreshToken, user } = await userService.login({ email, password });
@@ -76,6 +81,7 @@ const updateProfile = asyncHandler(async (req, res) => {
 });
 
 module.exports = {
+  register,
   login,
   refresh,
   logout,

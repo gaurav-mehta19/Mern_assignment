@@ -6,6 +6,7 @@ const { authorizeRoles } = require('../middlewares/role.middleware');
 const { validate } = require('../middlewares/validate.middleware');
 const {
   loginValidator,
+  registerValidator,
   createUserValidator,
   updateUserValidator,
   updateProfileValidator,
@@ -13,6 +14,7 @@ const {
 const ROLES = require('../constants/roles');
 
 // Auth routes
+router.post('/auth/register', registerValidator, validate, controller.register);
 router.post('/auth/login', loginValidator, validate, controller.login);
 router.post('/auth/refresh', controller.refresh);
 router.post('/auth/logout', verifyToken, controller.logout);

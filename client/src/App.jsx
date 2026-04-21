@@ -5,11 +5,15 @@ import RoleGuard from './components/guards/RoleGuard';
 import Navbar from './components/layout/Navbar';
 import Sidebar from './components/layout/Sidebar';
 import Login from './pages/Login';
+import Register from './pages/Register';
 import Dashboard from './pages/Dashboard';
 import UserList from './pages/UserList';
 import UserDetail from './pages/UserDetail';
 import CreateUser from './pages/CreateUser';
 import Profile from './pages/Profile';
+import TaskList from './pages/TaskList';
+import TaskDetail from './pages/TaskDetail';
+import CreateTask from './pages/CreateTask';
 import './styles/global.css';
 
 const AppLayout = () => (
@@ -29,6 +33,7 @@ const App = () => (
     <AuthProvider>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
         <Route
           element={
             <ProtectedRoute>
@@ -61,6 +66,9 @@ const App = () => (
               </RoleGuard>
             }
           />
+          <Route path="/tasks" element={<TaskList />} />
+          <Route path="/tasks/create" element={<CreateTask />} />
+          <Route path="/tasks/:id" element={<TaskDetail />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/" element={<Navigate to="/dashboard" replace />} />
         </Route>

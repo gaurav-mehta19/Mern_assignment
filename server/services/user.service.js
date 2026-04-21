@@ -11,6 +11,13 @@ const bcrypt = require('bcryptjs');
 
 // Auth services
 
+const register = async (data) => {
+  const existing = await userRepo.findByEmail(data.email);
+  if (existing) throw new AppError('Email already in use', 409);
+  const hashed = await hashPassword(data.password);
+  return userRepo.createUser({ name: data.name, email: data.email, password: hashed, role: ROLES.USER });
+};
+
 const login = async ({ email, password }) => {
   const user = await userRepo.findByEmailWithPassword(email);
   if (!user) throw new AppError('Invalid email or password', 401);
@@ -130,6 +137,7 @@ const updateProfile = async (userId, data) => {
 };
 
 module.exports = {
+  register,
   login,
   refresh,
   logout,

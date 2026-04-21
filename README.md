@@ -1,24 +1,17 @@
-# UserHub — MERN Stack User Management System
+# UserHub — MERN Stack REST API with RBAC & Task Management
 
-A production-quality User Management System with Role-Based Access Control (RBAC) built with the MERN stack.
+A production-quality REST API with JWT authentication, role-based access control, and full task CRUD — built with the MERN stack. Includes a React frontend for interacting with all APIs.
 
 ## Tech Stack
 
 - **Frontend:** React 18 (Vite), React Router v6, Context API, Axios
-- **Backend:** Node.js, Express
+- **Backend:** Node.js, Express, API versioned at `/api/v1`
 - **Database:** MongoDB with Mongoose
 - **Auth:** JWT (access token 15m + refresh token 7d via httpOnly cookie)
-- **Styling:** Global CSS only — no Tailwind, no component libraries
+- **Security:** Helmet, express-rate-limit, bcrypt (12 rounds), input validation
+- **Docs:** Swagger UI at `/api-docs`
+- **Logging:** Morgan HTTP logger
 - **Deployment:** Render (backend) + Vercel (frontend)
-
----
-
-## Deployed URLs
-
-| Service  | URL |
-|----------|-----|
-| Frontend | `https://<your-app>.vercel.app` |
-| Backend  | `https://<your-api>.onrender.com` |
 
 ---
 
@@ -29,6 +22,8 @@ A production-quality User Management System with Role-Based Access Control (RBAC
 | Admin   | admin@test.com     | Admin@123    |
 | Manager | manager@test.com   | Manager@123  |
 | User    | user@test.com      | User@1234    |
+
+Or register a new account at `/register` (role defaults to `user`).
 
 ---
 
@@ -77,7 +72,7 @@ cp client/.env.example client/.env
 
 Fill in:
 ```
-VITE_API_URL=http://localhost:5000/api
+VITE_API_URL=http://localhost:5000/api/v1
 ```
 
 ### 3. Seed the database
@@ -96,59 +91,14 @@ cd server && npm run dev
 cd client && npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173)
+- Frontend: [http://localhost:5173](http://localhost:5173)
+- API Docs (Swagger): [http://localhost:5000/api-docs](http://localhost:5000/api-docs)
 
 ---
 
-## Environment Variables
+## API Documentation
 
-### Backend (`server/.env`)
-
-| Variable            | Description                        | Example               |
-|---------------------|------------------------------------|-----------------------|
-| `PORT`              | Server port                        | `5000`                |
-| `MONGO_URI`         | MongoDB connection string          | `mongodb+srv://...`   |
-| `JWT_ACCESS_SECRET` | Secret for access tokens           | random 32+ char string|
-| `JWT_REFRESH_SECRET`| Secret for refresh tokens          | random 32+ char string|
-| `JWT_ACCESS_EXPIRY` | Access token TTL                   | `15m`                 |
-| `JWT_REFRESH_EXPIRY`| Refresh token TTL                  | `7d`                  |
-| `NODE_ENV`          | Environment                        | `development`         |
-| `CLIENT_URL`        | Allowed CORS origin                | `http://localhost:5173`|
-
-### Frontend (`client/.env`)
-
-| Variable        | Description              | Example                       |
-|-----------------|--------------------------|-------------------------------|
-| `VITE_API_URL`  | Backend API base URL     | `http://localhost:5000/api`   |
-
----
-
-## API Endpoints
-
-### Auth
-
-| Method | Endpoint           | Access  | Description              |
-|--------|--------------------|---------|--------------------------|
-| POST   | `/api/auth/login`  | Public  | Login with email+password|
-| POST   | `/api/auth/refresh`| Public  | Refresh access token     |
-| POST   | `/api/auth/logout` | Auth    | Logout + clear cookie    |
-
-### Users
-
-| Method | Endpoint         | Access           | Description                     |
-|--------|------------------|------------------|---------------------------------|
-| GET    | `/api/users`     | Admin, Manager   | List users (paginated+filters)  |
-| POST   | `/api/users`     | Admin            | Create user                     |
-| GET    | `/api/users/:id` | Admin, Manager   | Get user by ID                  |
-| PUT    | `/api/users/:id` | Admin            | Update user                     |
-| DELETE | `/api/users/:id` | Admin            | Deactivate user (soft delete)   |
-
-### Profile
-
-| Method | Endpoint       | Access | Description              |
-|--------|----------------|--------|--------------------------|
-| GET    | `/api/profile` | Auth   | Get own profile          |
-| PUT    | `/api/profile` | Auth   | Update name or password  |
+Interactive Swagger UI is available at **`/api-docs`** when the server is running.
 
 All responses follow:
 ```json
@@ -156,19 +106,67 @@ All responses follow:
 { "success": false, "message": "...", "error": "..." }
 ```
 
+### Auth Endpoints (`/api/v1/auth/`)
+
+| Method | Endpoint              | Access  | Description                      |
+|--------|-----------------------|---------|----------------------------------|
+| POST   | `/auth/register`      | Public  | Self-register (role = user)      |
+| POST   | `/auth/login`         | Public  | Login, returns access token      |
+| POST   | `/auth/refresh`       | Cookie  | Refresh access token             |
+| POST   | `/auth/logout`        | Auth    | Logout, invalidate refresh token |
+
+### User Endpoints (`/api/v1/users/`)
+
+| Method | Endpoint         | Access           | Description                     |
+|--------|------------------|------------------|---------------------------------|
+| GET    | `/users`         | Admin, Manager   | List users (paginated+filters)  |
+| POST   | `/users`         | Admin            | Create user with role           |
+| GET    | `/users/:id`     | Admin, Manager   | Get user by ID                  |
+| PUT    | `/users/:id`     | Admin            | Update user                     |
+| DELETE | `/users/:id`     | Admin            | Deactivate user (soft delete)   |
+
+### Profile Endpoints
+
+| Method | Endpoint       | Access | Description              |
+|--------|----------------|--------|--------------------------|
+| GET    | `/profile`     | Auth   | Get own profile          |
+| PUT    | `/profile`     | Auth   | Update name or password  |
+
+### Task Endpoints (`/api/v1/tasks/`)
+
+| Method | Endpoint       | Access | Description                                  |
+|--------|----------------|--------|----------------------------------------------|
+| GET    | `/tasks`       | Auth   | Get tasks (own for users, all for admin/mgr) |
+| POST   | `/tasks`       | Auth   | Create a task (owned by requesting user)     |
+| GET    | `/tasks/:id`   | Auth   | Get task by ID (owner or admin/manager)      |
+| PUT    | `/tasks/:id`   | Auth   | Update task (owner or admin/manager)         |
+| DELETE | `/tasks/:id`   | Auth   | Delete task (owner or admin/manager)         |
+
+**Task fields:** `title` (required), `description`, `status` (pending/in-progress/completed), `priority` (low/medium/high), `dueDate`
+
 ---
 
 ## RBAC Rules
 
+### Users
+
 | Action           | Admin | Manager           | User |
 |------------------|-------|-------------------|------|
+| Register         | ✅    | ✅                | ✅   |
 | View all users   | ✅    | ✅ (non-admins)   | ❌   |
 | Create user      | ✅    | ❌                | ❌   |
 | Edit any user    | ✅    | ❌                | ❌   |
-| Delete/deactivate| ✅    | ❌                | ❌   |
-| Change role      | ✅    | ❌                | ❌   |
+| Deactivate user  | ✅    | ❌                | ❌   |
 | View own profile | ✅    | ✅                | ✅   |
-| Edit own profile | ✅    | ✅ (name+pass)    | ✅ (name+pass) |
+
+### Tasks
+
+| Action          | Admin | Manager | User             |
+|-----------------|-------|---------|------------------|
+| View all tasks  | ✅    | ✅      | Own tasks only   |
+| Create task     | ✅    | ✅      | ✅               |
+| Edit task       | ✅    | ✅      | Own tasks only   |
+| Delete task     | ✅    | ✅      | Own tasks only   |
 
 ---
 
@@ -177,30 +175,31 @@ All responses follow:
 ```
 assignment/
 ├── server/
-│   ├── config/          # DB connection, env exports
+│   ├── config/          # DB connection, env exports, swagger spec
 │   ├── constants/       # ROLES object
-│   ├── models/          # Mongoose schemas
+│   ├── models/          # User.model.js, Task.model.js
 │   ├── repositories/    # All DB queries (no business logic)
 │   ├── services/        # Business logic (calls repository)
 │   ├── controllers/     # HTTP req/res (calls service)
-│   ├── routes/          # Route definitions + middleware
+│   ├── routes/          # user.routes.js, task.routes.js
 │   ├── middlewares/     # auth, role, validate, error
-│   ├── validators/      # express-validator schemas
+│   ├── validators/      # user.validator.js, task.validator.js
 │   ├── utils/           # jwt, hash, response, asyncHandler, AppError
 │   ├── seed/            # Database seed script
-│   ├── app.js           # Express app setup
+│   ├── app.js           # Express app (helmet, rate-limit, morgan, swagger)
 │   └── server.js        # Entry point
 │
 └── client/
     └── src/
-        ├── api/          # axios instance + API calls
-        ├── context/      # AuthContext
+        ├── api/          # axiosInstance, auth.api.js, users.api.js, tasks.api.js
+        ├── context/      # AuthContext (login, logout, refresh)
         ├── hooks/        # useAuth, useUsers
         ├── components/
         │   ├── layout/   # Navbar, Sidebar
         │   ├── common/   # Button, Input, Modal, Badge, Table, Spinner
         │   └── guards/   # ProtectedRoute, RoleGuard
-        ├── pages/        # Login, Dashboard, UserList, UserDetail, CreateUser, Profile
+        ├── pages/        # Login, Register, Dashboard, UserList, UserDetail,
+        │                 # CreateUser, Profile, TaskList, TaskDetail, CreateTask
         ├── styles/       # global.css (complete design system)
         └── utils/        # roleHelpers
 ```
@@ -209,18 +208,39 @@ assignment/
 
 ## Auth Flow
 
-1. **Login** — POST `/api/auth/login` → returns access token (15m) in JSON + refresh token (7d) in httpOnly cookie
-2. **Requests** — attach `Authorization: Bearer <accessToken>` header
-3. **Refresh** — on 401, axios interceptor calls `/api/auth/refresh` → issues new access token → retries original request
-4. **Logout** — clears refresh token from DB and clears cookie
-5. **Inactive users** — rejected at login with 403
+1. **Register** — `POST /api/v1/auth/register` → creates account with role `user`
+2. **Login** — `POST /api/v1/auth/login` → returns `accessToken` (15m) in JSON + `refreshToken` (7d) in httpOnly cookie
+3. **Requests** — attach `Authorization: Bearer <accessToken>` header
+4. **Auto-refresh** — on 401, axios interceptor calls `/auth/refresh` → issues new token → retries original request automatically
+5. **Logout** — clears refresh token from DB and browser cookie
 
-## Security Highlights
+---
 
-- Passwords hashed with bcrypt (12 rounds)
+## Security
+
+- Passwords hashed with **bcrypt** (12 rounds)
+- Refresh tokens stored **hashed** in MongoDB (not plaintext)
 - `password` and `refreshToken` fields excluded from all query results
-- Refresh token stored **hashed** in DB
-- Input validation via `express-validator` on all mutation endpoints
+- **Helmet** sets secure HTTP headers (XSS, clickjacking, MIME sniffing protection)
+- **Rate limiting**: 200 req/15min globally; 20 req/15min on auth routes (brute-force protection)
+- **Input validation** via `express-validator` on all mutation endpoints (422 on failure)
 - Managers cannot view or touch admin accounts
-- Users cannot escalate their own role
-- JWT secrets in env, never hardcoded
+- JWT secrets stored in env variables, never hardcoded
+
+---
+
+## Scalability Notes
+
+This project is designed for horizontal scalability:
+
+1. **Stateless JWT** — No server-side session storage; any node in a cluster can handle any request. Refresh tokens are stored in MongoDB, which scales independently.
+
+2. **Database** — MongoDB Atlas supports sharding and read replicas. Indexes on `userId+status` (tasks) and unique email (users) ensure query performance at scale. Switching to cursor-based pagination (instead of skip/limit) handles millions of records.
+
+3. **Caching** — A Redis layer (not yet implemented) would cache frequently read data (e.g., user profiles, task lists) and reduce DB load by 70-90% for read-heavy workloads.
+
+4. **Microservices path** — The Repository → Service → Controller layering means Auth, Users, and Tasks can be extracted into separate microservices (with an API Gateway) without rewriting business logic.
+
+5. **Container-ready** — The 12-factor app pattern (env vars, no local state) makes Docker + Kubernetes deployment straightforward. A `docker-compose.yml` would wire the server, client, and MongoDB containers.
+
+6. **Load balancing** — Since tokens are stateless and DB is external, any load balancer (NGINX, AWS ALB) can distribute requests across multiple server instances without sticky sessions.

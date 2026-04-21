@@ -2,6 +2,14 @@
    DESIGN SYSTEM — CSS CUSTOM PROPERTIES
    ============================================================ */
 :root {
+  /* Shorthand aliases */
+  --text-primary: var(--color-text-primary);
+  --text-secondary: var(--color-text-secondary);
+  --text-muted: var(--color-text-muted);
+  --border: var(--color-border);
+  --primary: var(--color-accent);
+  --bg-primary: var(--color-bg);
+
   /* Colors */
   --color-bg: #ffffff;
   --color-bg-secondary: #f8f9fa;
@@ -661,6 +669,38 @@ img { max-width: 100%; display: block; }
 .badge-inactive {
   background: var(--color-bg-tertiary);
   color: var(--color-text-muted);
+}
+
+/* Task status badges */
+.badge-pending {
+  background: #fef9c3;
+  color: #a16207;
+}
+
+.badge-in-progress {
+  background: #dbeafe;
+  color: #1d4ed8;
+}
+
+.badge-completed {
+  background: var(--color-success-bg);
+  color: var(--color-success);
+}
+
+/* Priority badges */
+.badge-low {
+  background: var(--color-bg-tertiary);
+  color: var(--color-text-muted);
+}
+
+.badge-medium {
+  background: #fef9c3;
+  color: #a16207;
+}
+
+.badge-high {
+  background: #fee2e2;
+  color: #b91c1c;
 }
 
 /* ============================================================
